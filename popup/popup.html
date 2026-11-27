@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WebAdapt</title>
+  <link rel="stylesheet" href="popup.css">
+  <script src="popup.js" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>WebAdapt</h1>
+      <p>Acessibilidade adaptativa para a web.</p>
+    </header>
+
+    <section>
+      <h2>Analise da pagina</h2>
+
+      <button id="scanButton">
+        Analisar acessibilidade
+      </button>
+
+      <p id="status" role="status" aria-live="polite">
+        Pronto para analisar.
+      </p>
+
+      <div id="report"></div>
+    </section>
+
+    <section>
+      <h2>Minhas adaptacoes</h2>
+
+      <button id="readingButton">
+        Ativar modo de leitura
+      </button>
+
+      <p id="adaptationStatus">
+        Nenhuma adaptacao ativada.
+      </p>
+    </section>
+  </main>
+</body>
+</html>

@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "WebAdapt",
   "version": "0.1.0",
-  "description": "Auditoria e adaptacao personalizada de acessibilidade.",
+  "description": "Auditoria e adaptação personalizada de acessibilidade.",
   "permissions": [
     "activeTab",
     "scripting"

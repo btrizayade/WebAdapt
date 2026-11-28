@@ -12,7 +12,7 @@ async function getActiveTab() {
   });
 
   if (!tab?.id) {
-    throw new Error("Nao foi possivel acessar a aba atual.");
+    throw new Error("Não foi possível acessar a aba atual.");
   }
 
   return tab;
@@ -27,31 +27,48 @@ async function injectFiles(tabId, files) {
 
 async function scanPage(tabId) {
   await injectFiles(tabId, [
-    "lib/axe.min.js",
+    "lib/axe.pt_BR.min.js",
     "core/findings-normalizer.js",
     "scanner/scanner.js"
   ]);
 
-  const [result] = await chrome.scripting.executeScript({
+  const [executionResult] = await chrome.scripting.executeScript({
     target: { tabId },
 
     func: async () => {
+      if (!globalThis.webadaptScanner) {
+        throw new Error("Scanner não foi carregado na página.");
+      }
+
       return await globalThis.webadaptScanner.scan();
     }
   });
 
-  return result.result;
-}
+  const scanResult = executionResult?.result;
 
+  if (!scanResult || !Array.isArray(scanResult.violations)) {
+    throw new Error(
+      "O scanner não retornou um resultado válido."
+    );
+  }
+
+  return scanResult;
+}
 
 function displayReport(data) {
   reportElement.replaceChildren();
 
+  const recommendations =
+    globalThis.webadaptAdaptationEngine.evaluate(data.violations);
+
+  const presentation = globalThis.webadaptPresentation;
+
   const summary = document.createElement("p");
 
-  summary.textContent =
-    `${data.totalViolations} regras violadas. ` +
-    `${data.incompleteCount} verificacoes precisam de revisao.`;
+  summary.textContent = presentation.formatAuditSummary(
+    data.totalViolations,
+    data.incompleteCount
+  );
 
   reportElement.appendChild(summary);
 
@@ -59,73 +76,102 @@ function displayReport(data) {
     const message = document.createElement("p");
 
     message.textContent =
-      "Nenhuma violacao automatizada foi encontrada. " +
-      "Isso nao significa que a pagina seja totalmente acessivel.";
+      "Nenhuma violação automatizada foi encontrada. " +
+      "Isso não significa que a página seja totalmente acessível.";
 
     reportElement.appendChild(message);
     return;
   }
 
-  data.violations.forEach((violation) => {
+  data.violations.forEach((violation, index) => {
+    const recommendation = recommendations[index];
+
     const card = document.createElement("article");
     card.className = "violation";
 
+    // Finding information
     const title = document.createElement("h3");
-    title.textContent = violation.description;
+
+    title.textContent = presentation.getRuleDescription(
+      violation.ruleId,
+      violation.description
+    );
 
     const impact = document.createElement("p");
+
     impact.textContent =
-      `Impacto: ${violation.impact || "Nao definido"}`;
+      `Impacto: ${presentation.getImpactLabel(violation.impact)}`;
 
     const rule = document.createElement("p");
     rule.textContent = `Regra: ${violation.ruleId}`;
 
-    const wcag = document.createElement("p");
-    wcag.textContent =
-      `Criterios WCAG: ${
-        violation.wcagCriteria.join(", ") || "Nao identificados"
-      }`;
+    const category = document.createElement("p");
 
+    category.textContent =
+      `Categoria: ${presentation.getCategoryLabel(recommendation.category)}`;
+
+    card.append(title, impact, rule, category);
+
+    // Adaptation recommendation
+    const recommendationBox = document.createElement("section");
+    recommendationBox.className = "recommendation";
+
+    const intervention = document.createElement("strong");
+
+    intervention.textContent =
+      presentation.getInterventionLabel(recommendation.intervention);
+
+    const action = document.createElement("p");
+    action.textContent = recommendation.recommendation;
+
+    const explanation = document.createElement("p");
+    explanation.textContent = recommendation.rationale;
+
+    const status = document.createElement("p");
+
+    status.textContent =
+      `Status: ${presentation.getStatusLabel(recommendation.status)}`;
+
+    recommendationBox.append(
+      intervention,
+      action,
+      explanation,
+      status
+    );
+
+    card.appendChild(recommendationBox);
+
+    // Affected elements
     const affectedTitle = document.createElement("strong");
+
     affectedTitle.textContent =
-      `Elementos afetados: ${violation.elements.length}`;
+      `Elementos afetados: ${recommendation.affectedElementsCount}`;
 
-    card.append(title, impact, rule, wcag, affectedTitle);
+    card.appendChild(affectedTitle);
 
-    violation.elements.forEach((element, index) => {
+    violation.elements.forEach((element, elementIndex) => {
       const elementInfo = document.createElement("div");
+      elementInfo.className = "affected-element";
 
       const elementNumber = document.createElement("p");
-      elementNumber.textContent = `Elemento ${index + 1}`;
+
+      elementNumber.textContent = `Elemento ${elementIndex + 1}`;
 
       const selector = document.createElement("code");
-      selector.textContent = JSON.stringify(element.target);
 
-      const explanation = document.createElement("p");
-      explanation.textContent =
-        element.summary || "Sem explicacao adicional.";
+      selector.textContent = Array.isArray(element.target)
+        ? element.target.join(" | ")
+        : String(element.target ?? "Seletor indisponível");
 
-      elementInfo.append(elementNumber, selector, explanation);
+      const details = document.createElement("p");
+
+      details.textContent =
+        element.summary || "Sem explicação adicional.";
+
+      elementInfo.append(elementNumber, selector, details);
+
       card.appendChild(elementInfo);
     });
-
-    reportElement.appendChild(card);
-  });
-
-  data.violations.forEach((violation) => {
-    const card = document.createElement("article");
-    card.className = "violation";
-
-    const title = document.createElement("h3");
-    title.textContent = violation.description;
-
-    const impact = document.createElement("p");
-    impact.textContent = `Impacto: ${violation.impact || "Nao definido"}`;
-
-    const rule = document.createElement("p");
-    rule.textContent = `Regra: ${violation.ruleId}`;
-
-    card.append(title, impact, rule);
 
     reportElement.appendChild(card);
   });
@@ -134,27 +180,30 @@ function displayReport(data) {
 scanButton.addEventListener("click", async () => {
   try {
     scanButton.disabled = true;
-    statusElement.textContent = "Analisando pagina...";
+    statusElement.textContent = "Analisando página...";
 
     const tab = await getActiveTab();
     const results = await scanPage(tab.id);
 
     displayReport(results);
 
-    statusElement.textContent = "Analise concluida.";
-    } catch (error) {
+    statusElement.textContent = "Análise concluída.";
+
+  } catch (error) {
     console.error("WebAdapt scan error:", error);
 
     statusElement.textContent =
-        `Falha na analise: ${error.message || String(error)}`;
+      `Falha na análise: ${error.message || String(error)}`;
 
-    } finally {
+  } finally {
     scanButton.disabled = false;
-    }
+  }
 });
 
 readingButton.addEventListener("click", async () => {
   try {
+    readingButton.disabled = true;
+
     const tab = await getActiveTab();
 
     await injectFiles(tab.id, [
@@ -174,8 +223,12 @@ readingButton.addEventListener("click", async () => {
       : "Modo de leitura desativado.";
 
   } catch (error) {
-    console.error(error);
+    console.error("WebAdapt adaptation error:", error);
+
     adaptationStatus.textContent =
-      "Nao foi possivel aplicar a adaptacao.";
+      `Falha na adaptação: ${error.message || String(error)}`;
+
+  } finally {
+    readingButton.disabled = false;
   }
 });

@@ -63,3 +63,36 @@ button:focus-visible {
 .violation p {
   font-size: 12px;
 }
+
+
+.recommendation {
+  margin: 12px 0;
+  padding: 12px;
+  border: 1px solid #d8d8e5;
+  border-radius: 8px;
+  background: #f5f5fa;
+}
+
+.recommendation strong {
+  display: block;
+  margin-bottom: 8px;
+  color: #34365c;
+}
+
+.recommendation p {
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.affected-element {
+  margin-top: 10px;
+  padding: 8px;
+  border-left: 3px solid #b8b8cc;
+}
+
+.affected-element code {
+  display: block;
+  overflow-wrap: anywhere;
+  font-size: 11px;
+  color: #34365c;
+}

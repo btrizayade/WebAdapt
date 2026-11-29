@@ -115,6 +115,47 @@
     manual: "Revisão humana"
   };
 
+  function clone(value) {
+    return JSON.parse(JSON.stringify(value));
+  }
+
+  // Reads a nested preference using a path such as visual.textScale.
+  function readPath(source, path) {
+    return path.split(".").reduce((current, key) => {
+      if (
+        current === null ||
+        typeof current !== "object" ||
+        !Object.prototype.hasOwnProperty.call(current, key)
+      ) {
+        return undefined;
+      }
+
+      return current[key];
+    }, source);
+  }
+
+  function matchesCondition(value, trigger) {
+    switch (trigger.condition) {
+      case "equals":
+        return value === trigger.value;
+
+      case "greater-than":
+        return (
+          typeof value === "number" &&
+          value > trigger.value
+        );
+
+      case "less-than":
+        return (
+          typeof value === "number" &&
+          value < trigger.value
+        );
+
+      default:
+        return false;
+    }
+  }
+
   function evaluate(findings) {
     if (!Array.isArray(findings)) {
       throw new TypeError("Os resultados devem ser um array.");
@@ -148,7 +189,210 @@
     });
   }
 
+  function createPreferenceAdaptation(adaptation, value) {
+    return {
+      id: adaptation.id,
+      name: adaptation.name,
+      description: adaptation.description,
+
+      adapter: adaptation.adapter,
+      operation: adaptation.operation,
+      category: adaptation.category,
+
+      source: "profile",
+
+      parameters: {
+        preferencePath: adaptation.trigger.path,
+        value
+      },
+
+      riskLevel: adaptation.riskLevel,
+      approval: adaptation.approval,
+      reversible: adaptation.reversible,
+
+      preconditions: clone(adaptation.preconditions),
+
+      targets: [],
+
+      status: "ready"
+    };
+  }
+
+  function createFindingAdaptation(adaptation, finding) {
+    const targets = Array.isArray(finding.elements)
+      ? finding.elements.map((element) =>
+          clone(element.target)
+        )
+      : [];
+
+    return {
+      id: adaptation.id,
+      name: adaptation.name,
+      description: adaptation.description,
+
+      adapter: adaptation.adapter,
+      operation: adaptation.operation,
+      category: adaptation.category,
+
+      source: "audit",
+
+      parameters: {
+        findingRuleId: finding.ruleId
+      },
+
+      riskLevel: adaptation.riskLevel,
+      approval: adaptation.approval,
+      reversible: adaptation.reversible,
+
+      preconditions: clone(adaptation.preconditions),
+
+      targets,
+
+      status:
+        adaptation.approval === "preauthorized"
+          ? "ready"
+          : "awaiting-confirmation"
+    };
+  }
+
+  function createReviewItem(finding, recommendation) {
+    return {
+      findingRuleId: finding.ruleId,
+      description: recommendation.description,
+      impact: recommendation.impact,
+      category: recommendation.category,
+
+      intervention: recommendation.intervention,
+      interventionLabel: recommendation.interventionLabel,
+
+      recommendation: recommendation.recommendation,
+      rationale: recommendation.rationale,
+
+      affectedElementsCount:
+        recommendation.affectedElementsCount,
+
+      status: "requires-human-action"
+    };
+  }
+
+  function createPlan({ preferences, findings }) {
+    if (!preferences || typeof preferences !== "object") {
+      throw new TypeError("As preferências do usuário são inválidas.");
+    }
+
+    if (preferences.schemaVersion !== 1) {
+      throw new Error("Versão de preferências não suportada.");
+    }
+
+    if (!Array.isArray(findings)) {
+      throw new TypeError("Os resultados da auditoria devem ser um array.");
+    }
+
+    const catalog = globalThis.webadaptAdaptationCatalog;
+
+    if (!catalog) {
+      throw new Error("O catálogo de adaptações não foi carregado.");
+    }
+
+    const catalogEntries = catalog.listAdaptations();
+    const recommendations = evaluate(findings);
+
+    const adaptations = [];
+    const activePreferenceIds = new Set();
+    const handledFindings = new Set();
+
+    // 1. Select adaptations enabled by personal preferences.
+    catalogEntries.forEach((adaptation) => {
+      if (adaptation.trigger.type !== "preference") {
+        return;
+      }
+
+      const value = readPath(
+        preferences,
+        adaptation.trigger.path
+      );
+
+      if (!matchesCondition(value, adaptation.trigger)) {
+        return;
+      }
+
+      const plannedAdaptation =
+        createPreferenceAdaptation(adaptation, value);
+
+      adaptations.push(plannedAdaptation);
+      activePreferenceIds.add(adaptation.id);
+    });
+
+    // 2. Select adaptations associated with audit findings.
+    findings.forEach((finding) => {
+      const matchingAdaptations =
+        catalog.findByFindingRule(finding.ruleId);
+
+      matchingAdaptations.forEach((adaptation) => {
+        // Avoid duplicating a global preference that already
+        // addresses the same visual need.
+        if (
+          adaptation.id === "distinguish-inline-links" &&
+          activePreferenceIds.has("underline-links")
+        ) {
+          handledFindings.add(finding.ruleId);
+          return;
+        }
+
+        const plannedAdaptation =
+          createFindingAdaptation(adaptation, finding);
+
+        adaptations.push(plannedAdaptation);
+        handledFindings.add(finding.ruleId);
+      });
+    });
+
+    // 3. Keep findings that still need human interpretation.
+    const reviewItems = findings
+      .map((finding, index) => ({
+        finding,
+        recommendation: recommendations[index]
+      }))
+      .filter(({ finding }) =>
+        !handledFindings.has(finding.ruleId)
+      )
+      .map(({ finding, recommendation }) =>
+        createReviewItem(finding, recommendation)
+      );
+
+    // 4. Summarize the plan.
+    const summary = {
+      totalAdaptations: adaptations.length,
+
+      readyToApply: adaptations.filter(
+        (item) => item.status === "ready"
+      ).length,
+
+      awaitingConfirmation: adaptations.filter(
+        (item) => item.status === "awaiting-confirmation"
+      ).length,
+
+      requiringHumanAction: reviewItems.length
+    };
+
+    return {
+      schemaVersion: 1,
+
+      id: `plan-${Date.now()}`,
+      profileId: preferences.presetId,
+
+      createdAt: new Date().toISOString(),
+
+      adaptations,
+      reviewItems,
+      summary,
+
+      status: "planned"
+    };
+  }
+
   globalThis.webadaptAdaptationEngine = {
-    evaluate
+    evaluate,
+    createPlan
   };
 })();

@@ -12,7 +12,7 @@ async function getActiveTab() {
   });
 
   if (!tab?.id) {
-    throw new Error("Não foi possível acessar a aba atual.");
+    throw new Error("Não foi possível identificar a aba atual.");
   }
 
   return tab;

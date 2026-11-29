@@ -1,47 +1,285 @@
 const scanButton = document.getElementById("scanButton");
 const readingButton = document.getElementById("readingButton");
-
 const statusElement = document.getElementById("status");
 const reportElement = document.getElementById("report");
 const adaptationStatus = document.getElementById("adaptationStatus");
 
+const profileSelect = document.getElementById("profileSelect");
+const profileDescription = document.getElementById("profileDescription");
+const resetProfileButton = document.getElementById("resetProfileButton");
+
+// Elementos do modal de confirmação.
+const approvalDialog = document.getElementById("approvalDialog");
+const approvalAdaptations = document.getElementById("approvalAdaptations");
+const cancelApprovalButton = document.getElementById("cancelApprovalButton");
+const confirmApprovalButton = document.getElementById("confirmApprovalButton");
+
 const ACTIVE_EXECUTIONS_KEY = "webadapt.activeExecutions";
 const LEGACY_ACTIVE_EXECUTION_KEY = "webadapt.activeExecution";
 
+const PROFILE_CONTROLS = {
+  textScale: document.getElementById("textScale"),
+  lineHeight: document.getElementById("lineHeight"),
+  letterSpacing: document.getElementById("letterSpacing"),
+  wordSpacing: document.getElementById("wordSpacing"),
+  contrastMode: document.getElementById("contrastMode"),
+  paragraphSpacing: document.getElementById("paragraphSpacing"),
+  underlineLinks: document.getElementById("underlineLinks"),
+  enhancedFocus: document.getElementById("enhancedFocus"),
+  reduceMotion: document.getElementById("reduceMotion"),
+  enlargedTargets: document.getElementById("enlargedTargets")
+};
+
+const PROFILE_OUTPUTS = {
+  textScale: document.getElementById("textScaleValue"),
+  lineHeight: document.getElementById("lineHeightValue"),
+  letterSpacing: document.getElementById("letterSpacingValue"),
+  wordSpacing: document.getElementById("wordSpacingValue")
+};
+
 let lastScanResult = null;
 let activeExecutions = {};
+let selectedProfile = null;
+let profileIsCustomized = false;
 
 if (
   !scanButton ||
   !readingButton ||
   !statusElement ||
   !reportElement ||
-  !adaptationStatus
+  !adaptationStatus ||
+  !profileSelect ||
+  !profileDescription ||
+  !resetProfileButton ||
+  !approvalDialog ||
+  !approvalAdaptations ||
+  !cancelApprovalButton ||
+  !confirmApprovalButton ||
+  Object.values(PROFILE_CONTROLS).some((control) => !control) ||
+  Object.values(PROFILE_OUTPUTS).some((output) => !output)
 ) {
   throw new Error("A estrutura do popup está incompleta.");
 }
 
-// O histórico de reversão é específico para cada aba.
-const undoButton = document.createElement("button");
-
-undoButton.id = "undoAdaptationsButton";
-undoButton.textContent = "Desfazer adaptações nesta página";
-undoButton.disabled = true;
-
-readingButton.insertAdjacentElement("afterend", undoButton);
-
 const profileCatalog = globalThis.webadaptProfileCatalog;
+const profileManager = globalThis.webadaptProfileManager;
+const adaptationEngine = globalThis.webadaptAdaptationEngine;
+const presentation = globalThis.webadaptPresentation;
 
-if (!profileCatalog) {
-  throw new Error("O catálogo de perfis não foi carregado.");
+if (!profileCatalog || !profileManager || !adaptationEngine || !presentation) {
+  throw new Error(
+    "Os componentes de perfis, adaptações ou apresentação não foram carregados."
+  );
 }
 
-const defaultProfileId = profileCatalog.getDefaultProfileId();
-const defaultProfile = profileCatalog.getProfile(defaultProfileId);
+// Cria o botão de reversão sem exigir alterações adicionais no HTML.
+const undoButton = document.createElement("button");
+undoButton.id = "undoAdaptationsButton";
+undoButton.type = "button";
+undoButton.textContent = "Desfazer adaptações nesta página";
+undoButton.disabled = true;
+readingButton.insertAdjacentElement("afterend", undoButton);
+readingButton.textContent = "Aplicar adaptações nesta página";
 
-readingButton.textContent = defaultProfile
-  ? `Aplicar perfil: ${defaultProfile.name}`
-  : "Aplicar perfil de acessibilidade";
+// --------------------------------------------------
+// Perfis e controles de personalização
+// --------------------------------------------------
+
+function getProfile(profileId) {
+  const profile = profileCatalog.getProfile(profileId);
+
+  if (!profile) {
+    throw new Error("Perfil de acessibilidade não encontrado.");
+  }
+
+  return profile;
+}
+
+function populateProfileSelect() {
+  const profiles = profileCatalog.listProfiles();
+  const currentValue = profileSelect.value;
+
+  profileSelect.replaceChildren();
+
+  profiles.forEach((profile) => {
+    const option = document.createElement("option");
+    option.value = profile.id;
+    option.textContent = profile.name;
+    profileSelect.appendChild(option);
+  });
+
+  if (profiles.some((profile) => profile.id === currentValue)) {
+    profileSelect.value = currentValue;
+  }
+}
+
+function formatEm(value) {
+  return `${Number(value).toFixed(2).replace(/0+$/, "").replace(/\.$/, "")} em`;
+}
+
+function updateRangeOutputs() {
+  PROFILE_OUTPUTS.textScale.textContent =
+    `${Math.round(Number(PROFILE_CONTROLS.textScale.value) * 100)}%`;
+
+  PROFILE_OUTPUTS.lineHeight.textContent =
+    Number(PROFILE_CONTROLS.lineHeight.value).toFixed(1);
+
+  PROFILE_OUTPUTS.letterSpacing.textContent =
+    formatEm(PROFILE_CONTROLS.letterSpacing.value);
+
+  PROFILE_OUTPUTS.wordSpacing.textContent =
+    formatEm(PROFILE_CONTROLS.wordSpacing.value);
+}
+
+function readFormPreferences() {
+  return {
+    visual: {
+      textScale: Number(PROFILE_CONTROLS.textScale.value),
+      lineHeight: Number(PROFILE_CONTROLS.lineHeight.value),
+      letterSpacing: Number(PROFILE_CONTROLS.letterSpacing.value),
+      wordSpacing: Number(PROFILE_CONTROLS.wordSpacing.value),
+      contrastMode: PROFILE_CONTROLS.contrastMode.value,
+      paragraphSpacing: PROFILE_CONTROLS.paragraphSpacing.checked,
+      underlineLinks: PROFILE_CONTROLS.underlineLinks.checked,
+      enhancedFocus: PROFILE_CONTROLS.enhancedFocus.checked
+    },
+    motion: {
+      reduceMotion: PROFILE_CONTROLS.reduceMotion.checked
+    },
+    interaction: {
+      enlargedTargets: PROFILE_CONTROLS.enlargedTargets.checked
+    }
+  };
+}
+
+function renderProfileControls(profileId, preferences, customized = false) {
+  const profile = getProfile(profileId);
+  const visual = preferences.visual || {};
+  const motion = preferences.motion || {};
+  const interaction = preferences.interaction || {};
+
+  selectedProfile = profileId;
+  profileIsCustomized = customized;
+  profileSelect.value = profileId;
+
+  PROFILE_CONTROLS.textScale.value = visual.textScale ?? 1;
+  PROFILE_CONTROLS.lineHeight.value = visual.lineHeight ?? 1.5;
+  PROFILE_CONTROLS.letterSpacing.value = visual.letterSpacing ?? 0;
+  PROFILE_CONTROLS.wordSpacing.value = visual.wordSpacing ?? 0;
+  PROFILE_CONTROLS.contrastMode.value = visual.contrastMode ?? "normal";
+
+  PROFILE_CONTROLS.paragraphSpacing.checked =
+    visual.paragraphSpacing === true;
+
+  PROFILE_CONTROLS.underlineLinks.checked =
+    visual.underlineLinks === true;
+
+  PROFILE_CONTROLS.enhancedFocus.checked =
+    visual.enhancedFocus === true;
+
+  PROFILE_CONTROLS.reduceMotion.checked =
+    motion.reduceMotion === true;
+
+  PROFILE_CONTROLS.enlargedTargets.checked =
+    interaction.enlargedTargets === true;
+
+  profileDescription.textContent = customized
+    ? `${profile.description} Configurações personalizadas.`
+    : profile.description;
+
+  updateRangeOutputs();
+}
+
+function markProfileCustomized() {
+  if (!selectedProfile) {
+    return;
+  }
+
+  profileIsCustomized = true;
+
+  const profile = getProfile(selectedProfile);
+
+  profileDescription.textContent =
+    `${profile.description} Configurações personalizadas (ainda não aplicadas).`;
+}
+
+async function initializeProfileControls() {
+  populateProfileSelect();
+
+  const savedPreferences = await profileManager.getPreferences();
+
+  const savedProfile = savedPreferences.presetId
+    ? profileCatalog.getProfile(savedPreferences.presetId)
+    : null;
+
+  if (savedProfile) {
+    renderProfileControls(
+      savedProfile.id,
+      savedPreferences,
+      savedPreferences.isCustomized === true
+    );
+
+    return;
+  }
+
+  const defaultProfileId = profileCatalog.getDefaultProfileId();
+  const defaultProfile = getProfile(defaultProfileId);
+
+  renderProfileControls(
+    defaultProfileId,
+    defaultProfile.preferences,
+    false
+  );
+}
+
+profileSelect.addEventListener("change", () => {
+  const profile = getProfile(profileSelect.value);
+
+  renderProfileControls(
+    profile.id,
+    profile.preferences,
+    false
+  );
+
+  adaptationStatus.textContent =
+    `Perfil ${profile.name} selecionado. Ajuste as opções e aplique na página.`;
+});
+
+Object.values(PROFILE_CONTROLS).forEach((control) => {
+  control.addEventListener("input", () => {
+    updateRangeOutputs();
+    markProfileCustomized();
+  });
+
+  control.addEventListener("change", () => {
+    updateRangeOutputs();
+    markProfileCustomized();
+  });
+});
+
+resetProfileButton.addEventListener("click", async () => {
+  try {
+    const profileId = profileSelect.value;
+    const profile = getProfile(profileId);
+
+    await profileManager.applyProfile(profileId);
+
+    renderProfileControls(
+      profileId,
+      profile.preferences,
+      false
+    );
+
+    adaptationStatus.textContent =
+      "Valores originais do perfil restaurados. Aplique as adaptações para atualizar esta página.";
+
+  } catch (error) {
+    console.error("WebAdapt profile reset error:", error);
+
+    adaptationStatus.textContent =
+      `Falha ao restaurar o perfil: ${error.message || String(error)}`;
+  }
+});
 
 // --------------------------------------------------
 // Aba ativa
@@ -106,8 +344,7 @@ async function loadActiveExecutions() {
     storedData[ACTIVE_EXECUTIONS_KEY]
   );
 
-  // Migra automaticamente o registro usado pela versão anterior,
-  // que permitia guardar apenas uma aba.
+  // Migra o registro da versão anterior, que armazenava apenas uma aba.
   const legacyExecution = storedData[LEGACY_ACTIVE_EXECUTION_KEY];
 
   if (
@@ -202,16 +439,8 @@ async function scanPage(tabId) {
 function displayReport(data) {
   reportElement.replaceChildren();
 
-  const engine = globalThis.webadaptAdaptationEngine;
-  const presentation = globalThis.webadaptPresentation;
+  const recommendations = adaptationEngine.evaluate(data.violations);
 
-  if (!engine || !presentation) {
-    throw new Error(
-      "O motor de adaptação ou a camada de apresentação não foi carregado."
-    );
-  }
-
-  const recommendations = engine.evaluate(data.violations);
   const summary = document.createElement("p");
 
   summary.textContent = presentation.formatAuditSummary(
@@ -389,8 +618,8 @@ function formatExecutionSummary(record) {
   const summary = record.summary || {};
 
   const statusMessages = {
-    completed: "Perfil aplicado com sucesso.",
-    partial: "Perfil aplicado parcialmente.",
+    completed: "Adaptações aplicadas com sucesso.",
+    partial: "Adaptações aplicadas parcialmente.",
     failed: "A execução falhou e foi interrompida.",
 
     "awaiting-approval":
@@ -412,9 +641,7 @@ function formatExecutionSummary(record) {
   }
 
   if (summary.awaitingConfirmation > 0) {
-    messages.push(
-      `Adaptações aguardando confirmação: ${summary.awaitingConfirmation}`
-    );
+    messages.push(`Aguardando confirmação: ${summary.awaitingConfirmation}`);
   }
 
   if (summary.unsupported > 0) {
@@ -430,13 +657,10 @@ function formatExecutionSummary(record) {
   }
 
   if (summary.rolledBack > 0) {
-    messages.push(
-      `Adaptações revertidas automaticamente: ${summary.rolledBack}`
-    );
+    messages.push(`Adaptações revertidas automaticamente: ${summary.rolledBack}`);
   }
 
-  const headline =
-    statusMessages[record.status] || "Execução finalizada.";
+  const headline = statusMessages[record.status] || "Execução finalizada.";
 
   return messages.length > 0
     ? `${headline} ${messages.join(" · ")}.`
@@ -526,57 +750,132 @@ async function restoreActiveExecution() {
 }
 
 // --------------------------------------------------
-// Aprovação das adaptações
+// Modal de aprovação das adaptações
 // --------------------------------------------------
 
+let resolveApproval = null;
+let pendingApprovalIds = [];
+
+function closeApprovalDialog(approved) {
+  if (!resolveApproval) {
+    return;
+  }
+
+  const resolve = resolveApproval;
+
+  // null significa que o usuário cancelou o plano inteiro.
+  const result = approved
+    ? [...pendingApprovalIds]
+    : null;
+
+  resolveApproval = null;
+  pendingApprovalIds = [];
+
+  if (approvalDialog.open) {
+    approvalDialog.close();
+  }
+
+  resolve(result);
+}
+
 function requestAdaptationApproval(plan) {
-  const supportedOperations = {
-    visual: new Set([
-      "text-scaling",
-      "line-height",
-      "paragraph-spacing",
-      "underline-links",
-      "enhanced-focus",
-      "underline-affected-links"
-    ]),
-
-    motion: new Set([
-      "reduce-motion"
-    ])
-  };
-
   const pendingAdaptations = plan.adaptations.filter(
-    (adaptation) => {
-      const operations = supportedOperations[adaptation.adapter];
-
-      return (
-        adaptation.approval === "confirmation" &&
-        operations?.has(adaptation.operation)
-      );
-    }
+    (adaptation) => adaptation.approval === "confirmation"
   );
 
   if (pendingAdaptations.length === 0) {
-    return [];
+    return Promise.resolve([]);
   }
 
-  const adaptationNames = pendingAdaptations
-    .map((adaptation) => `• ${adaptation.name}`)
-    .join("\n");
+  if (approvalDialog.open || resolveApproval) {
+    return Promise.reject(
+      new Error("Já existe uma confirmação em andamento.")
+    );
+  }
 
-  const approved = window.confirm(
-    "O plano contém adaptações que precisam da sua confirmação:\n\n" +
-    `${adaptationNames}\n\n` +
-    "Deseja autorizar essas alterações?"
+  approvalAdaptations.replaceChildren();
+
+  pendingAdaptations.forEach((adaptation) => {
+    const item = document.createElement("li");
+
+    const title = document.createElement("span");
+    title.className = "approval-dialog__item-title";
+    title.textContent = adaptation.name || adaptation.id;
+
+    const description = document.createElement("span");
+    description.className = "approval-dialog__item-description";
+    description.textContent =
+      adaptation.description ||
+      "Esta adaptação modificará elementos da página.";
+
+    item.append(title, description);
+    approvalAdaptations.appendChild(item);
+  });
+
+  pendingApprovalIds = pendingAdaptations.map(
+    (adaptation) => adaptation.id
   );
 
-  return approved
-    ? pendingAdaptations.map((adaptation) => adaptation.id)
-    : [];
+  return new Promise((resolve, reject) => {
+    resolveApproval = resolve;
+
+    try {
+      approvalDialog.showModal();
+      cancelApprovalButton.focus();
+    } catch (error) {
+      resolveApproval = null;
+      pendingApprovalIds = [];
+      reject(error);
+    }
+  });
 }
 
+// Autorizar o plano.
+confirmApprovalButton.addEventListener("click", () => {
+  closeApprovalDialog(true);
+});
+
+// Cancelar o plano inteiro.
+cancelApprovalButton.addEventListener("click", () => {
+  closeApprovalDialog(false);
+});
+
+// Escape cancela o plano.
+document.addEventListener(
+  "keydown",
+  (event) => {
+    if (event.key === "Escape" && approvalDialog.open) {
+      event.preventDefault();
+      event.stopPropagation();
+      closeApprovalDialog(false);
+    }
+  },
+  true
+);
+
+// Trata também o evento nativo de cancelamento do dialog.
+approvalDialog.addEventListener("cancel", (event) => {
+  event.preventDefault();
+  closeApprovalDialog(false);
+});
+
+// Clique fora da área do modal cancela o plano.
+approvalDialog.addEventListener("click", (event) => {
+  const rect = approvalDialog.getBoundingClientRect();
+
+  const clickedOutside =
+    event.clientX < rect.left ||
+    event.clientX > rect.right ||
+    event.clientY < rect.top ||
+    event.clientY > rect.bottom;
+
+  if (clickedOutside) {
+    closeApprovalDialog(false);
+  }
+});
+
 // --------------------------------------------------
-// Aplicação do perfil na aba atual
+// Aplicação do perfil personalizado na aba atual
 // --------------------------------------------------
 
 async function applyProfile() {
@@ -595,43 +894,59 @@ async function applyProfile() {
       );
     }
 
-    const currentProfileCatalog =
-      globalThis.webadaptProfileCatalog;
+    const profileId = profileSelect.value;
+    const profile = getProfile(profileId);
 
-    const profileManager =
-      globalThis.webadaptProfileManager;
+    // Combina o perfil com as configurações do formulário,
+    // sem salvar ou aplicar alterações antes da confirmação.
+    const formPreferences = readFormPreferences();
 
-    const adaptationEngine =
-      globalThis.webadaptAdaptationEngine;
+    const preferences = {
+    schemaVersion: 1,
+    presetId: profileId,
+    isCustomized: true,
 
-    if (
-      !currentProfileCatalog ||
-      !profileManager ||
-      !adaptationEngine
-    ) {
-      throw new Error(
-        "Os componentes de gerenciamento de perfis não foram carregados."
-      );
+    visual: {
+        ...profile.preferences.visual,
+        ...formPreferences.visual
+    },
+
+    motion: {
+        ...profile.preferences.motion,
+        ...formPreferences.motion
+    },
+
+    interaction: {
+        ...profile.preferences.interaction,
+        ...formPreferences.interaction
     }
+    };
 
-    const profileId =
-      currentProfileCatalog.getDefaultProfileId();
-
-    const preferences =
-      await profileManager.applyProfile(profileId);
-
-    const findings = lastScanResult?.violations || [];
-
+    // Gera o plano de adaptações.
     const plan = adaptationEngine.createPlan({
-      preferences,
-      findings
+        preferences,
+        findings: lastScanResult?.violations || []
     });
 
+    // Aguarda a decisão do usuário.
     const approvedAdaptationIds =
-      requestAdaptationApproval(plan);
+      await requestAdaptationApproval(plan);
+
+    // Cancelar significa interromper o plano inteiro.
+    if (approvedAdaptationIds === null) {
+        adaptationStatus.textContent =
+            "Aplicação cancelada. Nenhuma adaptação foi realizada.";
+
+    return;
+    }
+
+    // Só salva as preferências depois da autorização.
+    await profileManager.applyProfile(profileId);
+
+    await profileManager.updatePreferences(formPreferences);
 
     adaptationStatus.textContent =
-      "Executando adaptações na página...";
+    "Executando adaptações na página...";
 
     const record = await executePlanInPage(
       tab.id,
@@ -639,19 +954,24 @@ async function applyProfile() {
       approvedAdaptationIds
     );
 
-    adaptationStatus.textContent =
-      formatExecutionSummary(record);
+    adaptationStatus.textContent = formatExecutionSummary(record);
 
     if (updateUndoButton(record)) {
       await saveActiveExecution(tab.id, {
         tabId: tab.id,
         planId: record.planId,
         profileId,
+        profileName: profile.name,
         startedAt: record.startedAt
       });
     } else {
       await clearActiveExecution(tab.id);
     }
+
+    profileIsCustomized = true;
+
+    profileDescription.textContent =
+      `${profile.description} Configurações personalizadas salvas.`;
 
   } catch (error) {
     console.error("WebAdapt adaptation error:", error);
@@ -676,9 +996,7 @@ async function undoAdaptations() {
 
   try {
     const tab = await getActiveTab();
-
-    const storedExecution =
-      getActiveExecutionForTab(tab.id);
+    const storedExecution = getActiveExecutionForTab(tab.id);
 
     if (!storedExecution) {
       throw new Error(
@@ -727,10 +1045,9 @@ async function undoAdaptations() {
       return;
     }
 
-    const remainingIds =
-      Array.isArray(result.remainingAdaptationIds)
-        ? result.remainingAdaptationIds
-        : [];
+    const remainingIds = Array.isArray(result.remainingAdaptationIds)
+      ? result.remainingAdaptationIds
+      : [];
 
     if (remainingIds.length === 0) {
       await clearActiveExecution(tab.id);
@@ -749,7 +1066,6 @@ async function undoAdaptations() {
     adaptationStatus.textContent =
       `Falha ao desfazer adaptações: ${error.message || String(error)}`;
 
-    // Permite nova tentativa caso a execução ainda esteja registrada.
     const tab = await getActiveTab().catch(() => null);
 
     undoButton.disabled =
@@ -791,15 +1107,20 @@ readingButton.addEventListener("click", applyProfile);
 
 undoButton.addEventListener("click", undoAdaptations);
 
-// Inicializa o histórico e recupera apenas a execução da aba atual.
+// Inicializa perfis, preferências salvas e execução da aba atual.
 readingButton.disabled = true;
 
-restoreActiveExecution()
+async function initializePopup() {
+  await initializeProfileControls();
+  await restoreActiveExecution();
+}
+
+initializePopup()
   .catch((error) => {
-    console.error("WebAdapt execution recovery error:", error);
+    console.error("WebAdapt initialization error:", error);
 
     adaptationStatus.textContent =
-      "Não foi possível recuperar as adaptações desta página: " +
+      "Não foi possível inicializar as preferências: " +
       (error.message || String(error));
   })
   .finally(() => {

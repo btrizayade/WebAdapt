@@ -3,9 +3,11 @@
 }
 
 body {
-  width: 340px;
+  width: 380px;
+  max-height: 600px;
   margin: 0;
   padding: 20px;
+  overflow-y: auto;
   font-family: Arial, sans-serif;
   color: #252525;
   background: #ffffff;
@@ -19,6 +21,11 @@ h1 {
 h2 {
   font-size: 16px;
   margin-top: 24px;
+  margin-bottom: 14px;
+}
+
+h3 {
+  font-size: 14px;
 }
 
 p {
@@ -32,13 +39,24 @@ button {
   border: 0;
   border-radius: 8px;
   background: #34365c;
-  color: white;
+  color: #ffffff;
   font-size: 14px;
   font-weight: bold;
   cursor: pointer;
 }
 
-button:focus-visible {
+button:hover:not(:disabled) {
+  background: #454778;
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+button:focus-visible,
+select:focus-visible,
+input:focus-visible {
   outline: 3px solid #0878e8;
   outline-offset: 3px;
 }
@@ -46,24 +64,185 @@ button:focus-visible {
 #status,
 #adaptationStatus {
   font-size: 13px;
-  color: #555;
+  color: #555555;
+  line-height: 1.5;
 }
+
+/* -------------------------------- */
+/* Perfis de acessibilidade */
+/* -------------------------------- */
+
+#profileSection {
+  padding-bottom: 12px;
+}
+
+#profileDescription {
+  margin: 10px 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #646464;
+}
+
+#profileSection > label {
+  display: block;
+  margin-bottom: 7px;
+  font-size: 13px;
+  font-weight: bold;
+}
+
+select {
+  width: 100%;
+  min-height: 40px;
+  padding: 9px 10px;
+  border: 1px solid #ccccd8;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #252525;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+/* -------------------------------- */
+/* Grupos de configurações */
+/* -------------------------------- */
+
+fieldset {
+  min-width: 0;
+  margin: 18px 0;
+  padding: 12px;
+  border: 1px solid #ddddE7;
+  border-radius: 9px;
+}
+
+legend {
+  padding: 0 6px;
+  color: #34365c;
+  font-size: 13px;
+  font-weight: bold;
+}
+
+.setting {
+  margin: 15px 0;
+}
+
+.setting:first-of-type {
+  margin-top: 8px;
+}
+
+.setting:last-child {
+  margin-bottom: 5px;
+}
+
+.setting > label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.setting output {
+  color: #34365c;
+  font-size: 12px;
+  font-weight: bold;
+  white-space: nowrap;
+}
+
+/* -------------------------------- */
+/* Controles deslizantes */
+/* -------------------------------- */
+
+input[type="range"] {
+  display: block;
+  width: 100%;
+  height: 22px;
+  margin: 0;
+  accent-color: #34365c;
+  cursor: pointer;
+}
+
+/* -------------------------------- */
+/* Caixas de seleção */
+/* -------------------------------- */
+
+.checkbox-setting {
+  margin: 13px 0;
+}
+
+.checkbox-setting > label {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 9px;
+  margin: 0;
+  font-size: 12px;
+  font-weight: normal;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  flex: 0 0 auto;
+  margin: 0;
+  accent-color: #34365c;
+  cursor: pointer;
+}
+
+/* -------------------------------- */
+/* Botões de personalização */
+/* -------------------------------- */
+
+#resetProfileButton {
+  margin-top: 5px;
+  border: 1px solid #d8d8e5;
+  background: #f5f5fa;
+  color: #34365c;
+}
+
+#resetProfileButton:hover:not(:disabled) {
+  background: #e9e9f3;
+}
+
+#readingButton {
+  margin-top: 16px;
+  background: #34365c;
+}
+
+#undoAdaptationsButton {
+  border: 1px solid #d8d8e5;
+  background: #f5f5fa;
+  color: #34365c;
+}
+
+#undoAdaptationsButton:hover:not(:disabled) {
+  background: #e9e9f3;
+}
+
+/* -------------------------------- */
+/* Relatório de acessibilidade */
+/* -------------------------------- */
 
 .violation {
   padding: 10px;
   margin-top: 10px;
   border: 1px solid #dddddd;
   border-radius: 8px;
+  overflow-wrap: anywhere;
 }
 
 .violation h3 {
   font-size: 14px;
+  line-height: 1.4;
 }
 
 .violation p {
   font-size: 12px;
+  line-height: 1.5;
 }
-
 
 .recommendation {
   margin: 12px 0;
@@ -95,4 +274,227 @@ button:focus-visible {
   overflow-wrap: anywhere;
   font-size: 11px;
   color: #34365c;
+}
+
+/* Corrige o hover do botão Cancelar do modal */
+.approval-dialog__cancel:hover:not(:disabled) {
+  background: #eaeaf3;
+  color: #34365c;
+  border-color: #c9c9da;
+}
+
+.approval-dialog__cancel:active:not(:disabled) {
+  background: #dedeea;
+  color: #34365c;
+}
+
+.affected-element p {
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* -------------------------------- */
+/* Modal de confirmação WebAdapt */
+/* -------------------------------- */
+
+.approval-dialog {
+  width: min(340px, calc(100% - 24px));
+  max-width: 340px;
+  padding: 0;
+  border: 1px solid #dedeea;
+  border-radius: 16px;
+  background: #ffffff;
+  color: #252525;
+  box-shadow: 0 16px 48px rgba(24, 24, 50, 0.2);
+}
+
+.approval-dialog::backdrop {
+  background: rgba(25, 25, 45, 0.55);
+  backdrop-filter: blur(2px);
+}
+
+.approval-dialog[open] {
+  animation: approval-appear 180ms ease-out;
+}
+
+.approval-dialog__content {
+  padding: 22px;
+}
+
+.approval-dialog__eyebrow {
+  display: inline-block;
+  margin-bottom: 12px;
+  color: #65658b;
+  font-size: 10px;
+  font-weight: bold;
+  letter-spacing: 1px;
+}
+
+.approval-dialog__header h2 {
+  margin: 0 0 9px;
+  color: #34365c;
+  font-size: 19px;
+  line-height: 1.3;
+}
+
+.approval-dialog__header p {
+  margin: 0;
+  color: #626274;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.approval-dialog__list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin: 18px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.approval-dialog__list li {
+  padding: 12px;
+  border: 1px solid #e2e2ed;
+  border-radius: 10px;
+  background: #f7f7fb;
+}
+
+.approval-dialog__item-title {
+  display: block;
+  margin-bottom: 5px;
+  color: #34365c;
+  font-size: 13px;
+  font-weight: bold;
+}
+
+.approval-dialog__item-description {
+  display: block;
+  color: #656575;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.approval-dialog__note {
+  margin: 14px 0 18px;
+  color: #777787;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.approval-dialog__actions {
+  display: flex;
+  gap: 9px;
+}
+
+.approval-dialog__actions button {
+  width: auto;
+  flex: 1;
+  min-height: 40px;
+  margin: 0;
+  padding: 10px;
+  border-radius: 9px;
+  font-size: 12px;
+}
+
+.approval-dialog__cancel {
+  border: 1px solid #d9d9e5;
+  background: #f5f5fa;
+  color: #34365c;
+}
+
+.approval-dialog__cancel:hover {
+  background: #eaeaf3;
+}
+
+.approval-dialog__confirm {
+  background: #34365c;
+  color: #ffffff;
+}
+
+.approval-dialog__confirm:hover {
+  background: #454778;
+}
+
+.approval-dialog button:focus-visible {
+  outline: 3px solid #0878e8;
+  outline-offset: 3px;
+}
+
+@keyframes approval-appear {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .approval-dialog[open] {
+    animation: none;
+  }
+}
+
+/* -------------------------------- */
+/* Scrollbar personalizada WebAdapt */
+/* -------------------------------- */
+
+/* Personalização da rolagem do documento */
+html {
+  color-scheme: light;
+  scrollbar-width: thin;
+  scrollbar-color: #8586a8 #f1f1f7;
+}
+
+html::-webkit-scrollbar {
+  width: 8px;
+}
+
+html::-webkit-scrollbar-track {
+  background: #f1f1f7;
+  border-radius: 10px;
+}
+
+html::-webkit-scrollbar-thumb {
+  background-color: #8586a8;
+  border: 2px solid #f1f1f7;
+  border-radius: 10px;
+}
+
+html::-webkit-scrollbar-thumb:hover {
+  background-color: #34365c;
+}
+
+/* Personalização adicional para áreas internas */
+body,
+.approval-dialog {
+  scrollbar-width: thin;
+  scrollbar-color: #8586a8 #f1f1f7;
+}
+
+body::-webkit-scrollbar,
+.approval-dialog::-webkit-scrollbar {
+  width: 8px;
+}
+
+body::-webkit-scrollbar-track,
+.approval-dialog::-webkit-scrollbar-track {
+  background: #f1f1f7;
+  border-radius: 10px;
+}
+
+body::-webkit-scrollbar-thumb,
+.approval-dialog::-webkit-scrollbar-thumb {
+  background-color: #8586a8;
+  border: 2px solid #f1f1f7;
+  border-radius: 10px;
+}
+
+body::-webkit-scrollbar-thumb:hover,
+.approval-dialog::-webkit-scrollbar-thumb:hover {
+  background-color: #34365c;
 }

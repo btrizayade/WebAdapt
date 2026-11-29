@@ -29,6 +29,7 @@
       <p>Acessibilidade adaptativa para a web.</p>
     </header>
 
+    <!-- Auditoria de acessibilidade -->
     <section>
       <h2>Análise da página</h2>
 
@@ -43,17 +44,238 @@
       <div id="report"></div>
     </section>
 
-    <section>
+    <!-- Perfis e personalização -->
+    <section id="profileSection">
       <h2>Minhas adaptações</h2>
 
-      <button id="readingButton">
-        Ativar modo de leitura
+      <label for="profileSelect">
+        Perfil de acessibilidade
+      </label>
+
+      <select id="profileSelect">
+        <option value="enhanced-reading">
+          Leitura ampliada
+        </option>
+
+        <option value="high-contrast">
+          Alto contraste
+        </option>
+
+        <option value="reduced-motion">
+          Movimento reduzido
+        </option>
+
+        <option value="enlarged-targets">
+          Alvos ampliados
+        </option>
+      </select>
+
+      <p id="profileDescription">
+        Selecione um perfil para começar.
+      </p>
+
+      <button id="resetProfileButton" type="button">
+        Restaurar valores do perfil
       </button>
 
-      <p id="adaptationStatus">
-        Nenhuma adaptação ativada.
+      <fieldset>
+        <legend>Configurações visuais</legend>
+
+        <div class="setting">
+          <label for="textScale">
+            Tamanho do texto
+            <output id="textScaleValue">100%</output>
+          </label>
+
+          <input
+            type="range"
+            id="textScale"
+            min="1"
+            max="2"
+            step="0.05"
+            value="1"
+          >
+        </div>
+
+        <div class="setting">
+          <label for="lineHeight">
+            Altura de linha
+            <output id="lineHeightValue">1.5</output>
+          </label>
+
+          <input
+            type="range"
+            id="lineHeight"
+            min="1"
+            max="2.5"
+            step="0.1"
+            value="1.5"
+          >
+        </div>
+
+        <div class="setting">
+          <label for="letterSpacing">
+            Espaçamento entre letras
+            <output id="letterSpacingValue">0 em</output>
+          </label>
+
+          <input
+            type="range"
+            id="letterSpacing"
+            min="0"
+            max="0.2"
+            step="0.01"
+            value="0"
+          >
+        </div>
+
+        <div class="setting">
+          <label for="wordSpacing">
+            Espaçamento entre palavras
+            <output id="wordSpacingValue">0 em</output>
+          </label>
+
+          <input
+            type="range"
+            id="wordSpacing"
+            min="0"
+            max="0.5"
+            step="0.05"
+            value="0"
+          >
+        </div>
+
+        <div class="setting">
+          <label for="contrastMode">
+            Modo de contraste
+          </label>
+
+          <select id="contrastMode">
+            <option value="normal">Normal</option>
+            <option value="high">Alto contraste</option>
+          </select>
+        </div>
+
+        <div class="setting checkbox-setting">
+          <label for="paragraphSpacing">
+            <input
+              type="checkbox"
+              id="paragraphSpacing"
+            >
+            Aumentar espaço entre parágrafos
+          </label>
+        </div>
+
+        <div class="setting checkbox-setting">
+          <label for="underlineLinks">
+            <input
+              type="checkbox"
+              id="underlineLinks"
+            >
+            Sublinhar links
+          </label>
+        </div>
+
+        <div class="setting checkbox-setting">
+          <label for="enhancedFocus">
+            <input
+              type="checkbox"
+              id="enhancedFocus"
+            >
+            Destacar elementos em foco
+          </label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Movimento e interação</legend>
+
+        <div class="setting checkbox-setting">
+          <label for="reduceMotion">
+            <input
+              type="checkbox"
+              id="reduceMotion"
+            >
+            Reduzir animações e movimentos
+          </label>
+        </div>
+
+        <div class="setting checkbox-setting">
+          <label for="enlargedTargets">
+            <input
+              type="checkbox"
+              id="enlargedTargets"
+            >
+            Ampliar áreas interativas
+          </label>
+        </div>
+      </fieldset>
+
+      <button id="readingButton" type="button">
+        Aplicar adaptações nesta página
+      </button>
+
+      <p
+        id="adaptationStatus"
+        role="status"
+        aria-live="polite"
+      >
+        Nenhuma adaptação ativada nesta página.
       </p>
     </section>
   </main>
+  <!-- Modal de confirmação de adaptações -->
+<dialog
+  id="approvalDialog"
+  class="approval-dialog"
+  aria-labelledby="approvalTitle"
+  aria-describedby="approvalDescription"
+>
+  <div class="approval-dialog__content">
+
+    <div class="approval-dialog__header">
+      <span class="approval-dialog__eyebrow">
+        CONFIRMAÇÃO NECESSÁRIA
+      </span>
+
+      <h2 id="approvalTitle">
+        Autorizar adaptações?
+      </h2>
+
+      <p id="approvalDescription">
+        O plano contém alterações que precisam da sua autorização.
+      </p>
+    </div>
+
+    <ul
+      id="approvalAdaptations"
+      class="approval-dialog__list"
+    ></ul>
+
+    <p class="approval-dialog__note">
+      As alterações serão aplicadas somente nesta página e poderão
+      ser desfeitas posteriormente.
+    </p>
+
+    <div class="approval-dialog__actions">
+      <button
+        id="cancelApprovalButton"
+        class="approval-dialog__cancel"
+        type="button"
+      >
+        Cancelar
+      </button>
+
+      <button
+        id="confirmApprovalButton"
+        class="approval-dialog__confirm"
+        type="button"
+      >
+        Autorizar adaptações
+      </button>
+    </div>
+
+  </div>
+</dialog>
 </body>
 </html>

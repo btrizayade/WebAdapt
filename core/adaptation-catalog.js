@@ -162,6 +162,87 @@
       ]
     },
 
+    "contrast-mode": {
+      id: "contrast-mode",
+      name: "Alto contraste",
+
+      description:
+        "Aumenta a diferenciação entre textos, fundos, links e elementos interativos.",
+
+      adapter: "visual",
+      operation: "contrast-mode",
+      category: "visual",
+
+      riskLevel: "medium",
+      approval: "preauthorized",
+      reversible: true,
+
+      trigger: {
+        type: "preference",
+        path: "visual.contrastMode",
+        condition: "equals",
+        value: "high"
+      },
+
+      preconditions: [
+        "document-is-accessible"
+      ]
+    },
+
+    "letter-spacing": {
+      id: "letter-spacing",
+      name: "Espaçamento entre letras",
+
+      description:
+        "Aumenta o espaço horizontal entre os caracteres do texto.",
+
+      adapter: "visual",
+      operation: "letter-spacing",
+      category: "visual",
+
+      riskLevel: "low",
+      approval: "preauthorized",
+      reversible: true,
+
+      trigger: {
+        type: "preference",
+        path: "visual.letterSpacing",
+        condition: "greater-than",
+        value: 0
+      },
+
+      preconditions: [
+        "document-is-accessible"
+      ]
+    },
+
+    "word-spacing": {
+      id: "word-spacing",
+      name: "Espaçamento entre palavras",
+
+      description:
+        "Aumenta a distância visual entre palavras.",
+
+      adapter: "visual",
+      operation: "word-spacing",
+      category: "visual",
+
+      riskLevel: "low",
+      approval: "preauthorized",
+      reversible: true,
+
+      trigger: {
+        type: "preference",
+        path: "visual.wordSpacing",
+        condition: "greater-than",
+        value: 0
+      },
+
+      preconditions: [
+        "document-is-accessible"
+      ]
+    },
+
     "enlarged-targets": {
       id: "enlarged-targets",
       name: "Ampliação de áreas interativas",
@@ -169,7 +250,7 @@
       description:
         "Aumenta as áreas de interação de controles selecionados.",
 
-      adapter: "interaction",
+      adapter: "visual",
       operation: "enlarged-targets",
       category: "interaction",
 
@@ -185,8 +266,7 @@
       },
 
       preconditions: [
-        "document-is-accessible",
-        "target-elements-exist"
+        "document-is-accessible"
       ]
     },
 

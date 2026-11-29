@@ -1,6 +1,6 @@
 
 (() => {
-  const ADAPTER_VERSION = 2;
+  const ADAPTER_VERSION = 3;
 
   // Preserve the existing adapter instance when the script is injected again.
   if (
@@ -304,6 +304,8 @@
   }
 
   // Styles for adaptations that do not require individual DOM tracking.
+    // Estilos das adaptações que não exigem
+  // acompanhamento individual dos elementos.
   function getStyleFor(adaptation) {
     const value = adaptation.parameters?.value;
 
@@ -372,6 +374,184 @@
             scroll-behavior: auto !important;
           }
         `;
+
+      // Alto contraste.
+      case "contrast-mode": {
+        if (value !== "high") {
+          throw new TypeError(
+            "Modo de contraste não suportado."
+          );
+        }
+
+        return `
+          html,
+          body {
+            color-scheme: dark !important;
+            background-color: #000000 !important;
+            color: #ffffff !important;
+          }
+
+          body :not(img):not(video):not(canvas):not(iframe):not(svg):not(svg *) {
+            color: #ffffff !important;
+            background-color: #000000 !important;
+            border-color: #ffffff !important;
+          }
+
+          body a[href],
+          body [role="link"] {
+            color: #ffff00 !important;
+            background-color: #000000 !important;
+            text-decoration: underline !important;
+            text-decoration-thickness: 0.12em !important;
+          }
+
+          body button,
+          body input:not([type="hidden"]),
+          body select,
+          body textarea,
+          body [role="button"] {
+            color: #ffffff !important;
+            background-color: #000000 !important;
+            border: 2px solid #ffffff !important;
+          }
+
+          body :focus-visible {
+            outline: 3px solid #00ffff !important;
+            outline-offset: 3px !important;
+          }
+
+          img,
+          video,
+          canvas,
+          iframe,
+          svg {
+            background-color: transparent !important;
+          }
+        `;
+      }
+
+      // Espaçamento entre letras.
+      case "letter-spacing": {
+        const spacing = validateNumber(
+          value,
+          0,
+          0.2,
+          "espaçamento entre letras"
+        );
+
+        return `
+          body {
+            letter-spacing: ${spacing}em !important;
+          }
+
+          body :is(
+            p,
+            li,
+            blockquote,
+            figcaption,
+            label,
+            td,
+            th,
+            dd,
+            dt,
+            h1,
+            h2,
+            h3,
+            h4,
+            h5,
+            h6,
+            a,
+            button,
+            input,
+            select,
+            textarea
+          ) {
+            letter-spacing: ${spacing}em !important;
+          }
+        `;
+      }
+
+      // Espaçamento entre palavras.
+      case "word-spacing": {
+        const spacing = validateNumber(
+          value,
+          0,
+          0.5,
+          "espaçamento entre palavras"
+        );
+
+        return `
+          body {
+            word-spacing: ${spacing}em !important;
+          }
+
+          body :is(
+            p,
+            li,
+            blockquote,
+            figcaption,
+            label,
+            td,
+            th,
+            dd,
+            dt,
+            h1,
+            h2,
+            h3,
+            h4,
+            h5,
+            h6,
+            a,
+            button,
+            input,
+            select,
+            textarea
+          ) {
+            word-spacing: ${spacing}em !important;
+          }
+        `;
+      }
+
+      // Ampliação das áreas interativas.
+      case "enlarged-targets": {
+        if (value !== true) {
+          throw new TypeError(
+            "A ampliação de áreas interativas não está ativada."
+          );
+        }
+
+        return `
+          body :is(
+            button,
+            input:not([type="hidden"]),
+            select,
+            textarea,
+            [role="button"],
+            [role="checkbox"],
+            [role="radio"],
+            [role="switch"],
+            summary
+          ) {
+            box-sizing: border-box !important;
+            min-width: 44px !important;
+            min-height: 44px !important;
+            padding: 0.65rem 0.8rem !important;
+          }
+
+          body :is(a[href], [role="link"]) {
+            display: inline-block !important;
+            box-sizing: border-box !important;
+            min-height: 44px !important;
+            padding-block: 0.65rem !important;
+            padding-inline: 0.25rem !important;
+          }
+
+          body label {
+            min-height: 44px !important;
+            padding-block: 0.4rem !important;
+          }
+        `;
+      }
 
       default:
         return null;

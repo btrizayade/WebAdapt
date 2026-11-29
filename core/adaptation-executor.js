@@ -1,5 +1,5 @@
 (() => {
-  const EXECUTOR_VERSION = 2;
+  const EXECUTOR_VERSION = 3;
 
   // Preserva a instância existente caso o script já esteja atualizado.
   if (
@@ -20,7 +20,11 @@
       "paragraph-spacing",
       "underline-links",
       "enhanced-focus",
-      "underline-affected-links"
+      "underline-affected-links",
+      "contrast-mode",
+      "letter-spacing",
+      "word-spacing",
+      "enlarged-targets"
     ]),
 
     motion: new Set([

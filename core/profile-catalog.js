@@ -18,7 +18,10 @@
           lineHeight: 1.6,
           paragraphSpacing: true,
           underlineLinks: true,
-          enhancedFocus: true
+          enhancedFocus: true,
+          contrastMode: "normal",
+          letterSpacing: 0,
+          wordSpacing: 0
         },
 
         motion: {
@@ -27,6 +30,102 @@
 
         interaction: {
           enlargedTargets: false
+        }
+      }
+    },
+
+    "high-contrast": {
+      id: "high-contrast",
+      name: "Alto contraste",
+
+      description:
+        "Prioriza a diferenciação visual entre textos, " +
+        "elementos e planos de fundo, com foco mais evidente.",
+
+      category: "visual",
+
+      preferences: {
+        visual: {
+          textScale: 1,
+          lineHeight: 1.5,
+          paragraphSpacing: false,
+          underlineLinks: true,
+          enhancedFocus: true,
+          contrastMode: "high",
+          letterSpacing: 0,
+          wordSpacing: 0.1
+        },
+
+        motion: {
+          reduceMotion: false
+        },
+
+        interaction: {
+          enlargedTargets: false
+        }
+      }
+    },
+
+    "reduced-motion": {
+      id: "reduced-motion",
+      name: "Movimento reduzido",
+
+      description:
+        "Reduz animações, transições e movimentos visuais " +
+        "para proporcionar uma experiência mais estável.",
+
+      category: "motion",
+
+      preferences: {
+        visual: {
+          textScale: 1,
+          lineHeight: 1.5,
+          paragraphSpacing: false,
+          underlineLinks: false,
+          enhancedFocus: true,
+          contrastMode: "normal",
+          letterSpacing: 0,
+          wordSpacing: 0
+        },
+
+        motion: {
+          reduceMotion: true
+        },
+
+        interaction: {
+          enlargedTargets: false
+        }
+      }
+    },
+
+    "enlarged-targets": {
+      id: "enlarged-targets",
+      name: "Alvos ampliados",
+
+      description:
+        "Prioriza áreas de interação maiores para facilitar " +
+        "o uso de botões, links e outros controles.",
+
+      category: "interaction",
+
+      preferences: {
+        visual: {
+          textScale: 1,
+          lineHeight: 1.5,
+          paragraphSpacing: false,
+          underlineLinks: true,
+          enhancedFocus: true,
+          contrastMode: "normal",
+          letterSpacing: 0,
+          wordSpacing: 0
+        },
+
+        motion: {
+          reduceMotion: false
+        },
+
+        interaction: {
+          enlargedTargets: true
         }
       }
     }

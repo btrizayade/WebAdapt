@@ -12,7 +12,10 @@
       lineHeight: 1.5,
       paragraphSpacing: false,
       underlineLinks: false,
-      enhancedFocus: false
+      enhancedFocus: false,
+      contrastMode: "normal",
+      letterSpacing: 0,
+      wordSpacing: 0
     },
 
     motion: {
@@ -28,9 +31,26 @@
     return JSON.parse(JSON.stringify(value));
   }
 
+  function isObject(value) {
+    return (
+      value !== null &&
+      typeof value === "object" &&
+      !Array.isArray(value)
+    );
+  }
+
+  function isValidNumber(value, min, max) {
+    return (
+      typeof value === "number" &&
+      Number.isFinite(value) &&
+      value >= min &&
+      value <= max
+    );
+  }
+
   function normalizePreferences(stored) {
     if (
-      !stored ||
+      !isObject(stored) ||
       stored.schemaVersion !== SCHEMA_VERSION
     ) {
       return clone(DEFAULT_PREFERENCES);
@@ -48,53 +68,59 @@
     normalized.isCustomized =
       stored.isCustomized === true;
 
-    if (stored.visual && typeof stored.visual === "object") {
-      const textScale = stored.visual.textScale;
-      const lineHeight = stored.visual.lineHeight;
+    if (isObject(stored.visual)) {
+      const visual = stored.visual;
 
-      if (
-        typeof textScale === "number" &&
-        textScale >= 1 &&
-        textScale <= 2
-      ) {
-        normalized.visual.textScale = textScale;
+      if (isValidNumber(visual.textScale, 1, 2)) {
+        normalized.visual.textScale = visual.textScale;
       }
 
-      if (
-        typeof lineHeight === "number" &&
-        lineHeight >= 1 &&
-        lineHeight <= 2.5
-      ) {
-        normalized.visual.lineHeight = lineHeight;
+      if (isValidNumber(visual.lineHeight, 1, 2.5)) {
+        normalized.visual.lineHeight = visual.lineHeight;
       }
 
-      if (typeof stored.visual.paragraphSpacing === "boolean") {
+      if (typeof visual.paragraphSpacing === "boolean") {
         normalized.visual.paragraphSpacing =
-          stored.visual.paragraphSpacing;
+          visual.paragraphSpacing;
       }
 
-      if (typeof stored.visual.underlineLinks === "boolean") {
+      if (typeof visual.underlineLinks === "boolean") {
         normalized.visual.underlineLinks =
-          stored.visual.underlineLinks;
+          visual.underlineLinks;
       }
 
-      if (typeof stored.visual.enhancedFocus === "boolean") {
+      if (typeof visual.enhancedFocus === "boolean") {
         normalized.visual.enhancedFocus =
-          stored.visual.enhancedFocus;
+          visual.enhancedFocus;
+      }
+
+      if (
+        visual.contrastMode === "normal" ||
+        visual.contrastMode === "high"
+      ) {
+        normalized.visual.contrastMode =
+          visual.contrastMode;
+      }
+
+      if (isValidNumber(visual.letterSpacing, 0, 0.2)) {
+        normalized.visual.letterSpacing =
+          visual.letterSpacing;
+      }
+
+      if (isValidNumber(visual.wordSpacing, 0, 0.5)) {
+        normalized.visual.wordSpacing =
+          visual.wordSpacing;
       }
     }
 
-    if (stored.motion && typeof stored.motion === "object") {
+    if (isObject(stored.motion)) {
       if (typeof stored.motion.reduceMotion === "boolean") {
         normalized.motion.reduceMotion =
           stored.motion.reduceMotion;
       }
     }
 
-    if (
-      stored.interaction &&
-      typeof stored.interaction === "object"
-    ) {
+    if (isObject(stored.interaction)) {
       if (typeof stored.interaction.enlargedTargets === "boolean") {
         normalized.interaction.enlargedTargets =
           stored.interaction.enlargedTargets;
@@ -140,7 +166,6 @@
       schemaVersion: SCHEMA_VERSION,
       presetId: profile.id,
       isCustomized: false,
-
       ...clone(profile.preferences)
     };
 
@@ -148,8 +173,10 @@
   }
 
   async function updatePreferences(changes) {
-    if (!changes || typeof changes !== "object") {
-      throw new TypeError("As alterações de preferências são inválidas.");
+    if (!isObject(changes)) {
+      throw new TypeError(
+        "As alterações de preferências são inválidas."
+      );
     }
 
     const current = await getPreferences();
@@ -159,17 +186,19 @@
 
       visual: {
         ...current.visual,
-        ...(changes.visual || {})
+        ...(isObject(changes.visual) ? changes.visual : {})
       },
 
       motion: {
         ...current.motion,
-        ...(changes.motion || {})
+        ...(isObject(changes.motion) ? changes.motion : {})
       },
 
       interaction: {
         ...current.interaction,
-        ...(changes.interaction || {})
+        ...(isObject(changes.interaction)
+          ? changes.interaction
+          : {})
       },
 
       isCustomized: true

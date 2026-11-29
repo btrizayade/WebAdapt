@@ -5,7 +5,8 @@
   "description": "Auditoria e adaptação personalizada de acessibilidade.",
   "permissions": [
     "activeTab",
-    "scripting"
+    "scripting",
+    "storage"
   ],
   "action": {
     "default_popup": "popup/popup.html"

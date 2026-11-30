@@ -46,7 +46,7 @@
         type: "preference",
         path: "visual.lineHeight",
         condition: "greater-than",
-        value: 1.5
+        value: 1
       },
 
       preconditions: [

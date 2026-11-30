@@ -1,8 +1,7 @@
-
 (() => {
-  const ADAPTER_VERSION = 3;
+  const ADAPTER_VERSION = 8;
 
-  // Preserve the existing adapter instance when the script is injected again.
+  // Preserva a instância existente se o script já estiver atualizado.
   if (
     globalThis.webadaptVisualAdapter?.version >= ADAPTER_VERSION
   ) {
@@ -48,7 +47,7 @@
     return style;
   }
 
-  // Collect visible elements that contain text nodes.
+  // Coleta elementos visíveis que contêm nós de texto.
   function collectTextElements() {
     const root = document.body || document.documentElement;
 
@@ -99,7 +98,7 @@
     return Array.from(elements);
   }
 
-  // Apply scaling while preserving each element's original typography.
+  // Amplia o texto preservando os valores tipográficos originais.
   function applyTextScaling(adaptation, styleId) {
     const scale = validateNumber(
       adaptation.parameters?.value,
@@ -108,7 +107,7 @@
       "ampliação de texto"
     );
 
-    // Remove a stale stylesheet from an earlier adapter version.
+    // Remove uma folha de estilo antiga, se existir.
     document.getElementById(styleId)?.remove();
 
     const elements = collectTextElements();
@@ -119,7 +118,7 @@
       );
     }
 
-    // Capture every original value before changing the page.
+    // Registra os valores originais antes de fazer alterações.
     const records = elements.map((element) => {
       const originalFontSize = Number.parseFloat(
         getComputedStyle(element).fontSize
@@ -166,7 +165,7 @@
         appliedRecords.push(record);
       });
     } catch (error) {
-      // Roll back partially applied changes.
+      // Reverte alterações parcialmente aplicadas.
       appliedRecords.reverse().forEach((record) => {
         restoreFontSize(record);
       });
@@ -189,8 +188,7 @@
     const currentPriority =
       element.style.getPropertyPriority("font-size");
 
-    // Do not overwrite a font-size change made by another actor
-    // after WebAdapt applied its own value.
+    // Não sobrescreve alterações feitas por outro código posteriormente.
     if (
       currentFontSize !== record.appliedFontSize ||
       currentPriority !== "important"
@@ -224,7 +222,7 @@
       );
   }
 
-  // Apply underlining only to links identified by the audit.
+  // Sublinha apenas links identificados pela auditoria.
   function applyAffectedLinks(adaptation, styleId) {
     const className = `webadapt-${adaptation.id}`;
 
@@ -303,9 +301,7 @@
     };
   }
 
-  // Styles for adaptations that do not require individual DOM tracking.
-    // Estilos das adaptações que não exigem
-  // acompanhamento individual dos elementos.
+  // Estilos das adaptações que não exigem acompanhamento individual.
   function getStyleFor(adaptation) {
     const value = adaptation.parameters?.value;
 
@@ -313,7 +309,7 @@
       case "line-height": {
         const lineHeight = validateNumber(
           value,
-          1,
+          1.5,
           2.5,
           "altura de linha"
         );
@@ -342,7 +338,7 @@
       case "paragraph-spacing":
         return `
           p {
-            margin-block-end: 1em !important;
+            margin-block-end: 2em !important;
           }
         `;
 
@@ -397,6 +393,45 @@
             border-color: #ffffff !important;
           }
 
+          /* Torna visíveis SVGs com preenchimentos escuros conhecidos. */
+          body svg[fill="#222222" i],
+          body svg [fill="#222222" i],
+          body svg[fill="#263238" i],
+          body svg [fill="#263238" i] {
+            fill: #ffffff !important;
+          }
+
+          /* Corrige ícones que utilizam contornos escuros conhecidos. */
+          body svg[stroke="#222222" i],
+          body svg [stroke="#222222" i],
+          body svg[stroke="#263238" i],
+          body svg [stroke="#263238" i] {
+            stroke: #ffffff !important;
+          }
+
+          /* Preserva a identidade visual de logotipos. */
+          body img[alt*="logo" i],
+          body img[alt*="brand" i],
+          body img[alt*="wordmark" i],
+          body img[class*="logo" i],
+          body img[class*="wordmark" i],
+          body img[id*="logo" i],
+          body img[src*="logo" i],
+          body img[src*="wordmark" i],
+          body svg[aria-label*="logo" i],
+          body svg[aria-label*="brand" i],
+          body svg[class*="logo" i],
+          body svg[class*="wordmark" i],
+          body [class*="logo" i],
+          body [class*="wordmark" i],
+          body [class*="brand" i],
+          body [id*="logo" i],
+          body [id*="wordmark" i] {
+            background-color: #ffffff !important;
+            border-radius: 3px !important;
+          }
+
+          /* Links amarelos para diferenciá-los do texto comum. */
           body a[href],
           body [role="link"] {
             color: #ffff00 !important;
@@ -405,6 +440,7 @@
             text-decoration-thickness: 0.12em !important;
           }
 
+          /* Controles interativos. */
           body button,
           body input:not([type="hidden"]),
           body select,
@@ -415,17 +451,40 @@
             border: 2px solid #ffffff !important;
           }
 
+          /* Indicador de foco. */
           body :focus-visible {
             outline: 3px solid #00ffff !important;
             outline-offset: 3px !important;
           }
 
+          /* Preserva o fundo transparente de mídias e SVGs. */
           img,
           video,
           canvas,
           iframe,
           svg {
             background-color: transparent !important;
+          }
+
+          /* Mantém a superfície clara de proteção dos logotipos. */
+          body img[alt*="logo" i],
+          body img[alt*="brand" i],
+          body img[alt*="wordmark" i],
+          body img[class*="logo" i],
+          body img[class*="wordmark" i],
+          body img[id*="logo" i],
+          body img[src*="logo" i],
+          body img[src*="wordmark" i],
+          body svg[aria-label*="logo" i],
+          body svg[aria-label*="brand" i],
+          body svg[class*="logo" i],
+          body svg[class*="wordmark" i],
+          body [class*="logo" i],
+          body [class*="wordmark" i],
+          body [class*="brand" i],
+          body [id*="logo" i],
+          body [id*="wordmark" i] {
+            background-color: #ffffff !important;
           }
         `;
       }
@@ -516,14 +575,15 @@
       case "enlarged-targets": {
         if (value !== true) {
           throw new TypeError(
-            "A ampliação de áreas interativas não está ativada."
+            "A ampliação das áreas interativas não está ativada."
           );
         }
 
         return `
+          /* Amplia controles sem deformar controles nativos. */
           body :is(
             button,
-            input:not([type="hidden"]),
+            input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="image"]),
             select,
             textarea,
             [role="button"],
@@ -538,17 +598,28 @@
             padding: 0.65rem 0.8rem !important;
           }
 
+          /* Aumenta a área vertical de interação dos sliders. */
+          body input[type="range"] {
+            min-height: 44px !important;
+            padding: 0 !important;
+          }
+
+          /* Amplia a área clicável de checkboxes e radios. */
+          body label:has(input[type="checkbox"]),
+          body label:has(input[type="radio"]) {
+            display: inline-flex !important;
+            align-items: center !important;
+            min-height: 44px !important;
+            padding: 0.4rem 0.25rem !important;
+          }
+
+          /* Mantém os links utilizáveis em diferentes layouts. */
           body :is(a[href], [role="link"]) {
             display: inline-block !important;
             box-sizing: border-box !important;
             min-height: 44px !important;
             padding-block: 0.65rem !important;
             padding-inline: 0.25rem !important;
-          }
-
-          body label {
-            min-height: 44px !important;
-            padding-block: 0.4rem !important;
           }
         `;
       }
@@ -581,7 +652,7 @@
 
     const styleId = `${STYLE_PREFIX}${adaptation.id}`;
 
-    // Text scaling uses individual inline styles.
+    // Ampliação de texto utiliza estilos individuais.
     if (adaptation.operation === "text-scaling") {
       const result = applyTextScaling(
         adaptation,
@@ -603,7 +674,7 @@
       };
     }
 
-    // Targeted link adaptation.
+    // Adaptação direcionada a links identificados pela auditoria.
     if (
       adaptation.operation === "underline-affected-links"
     ) {
@@ -627,7 +698,7 @@
       };
     }
 
-    // General visual adaptations.
+    // Adaptações visuais gerais.
     const cssText = getStyleFor(adaptation);
 
     if (!cssText) {
@@ -669,14 +740,14 @@
       };
     }
 
-    // Restore individual text sizes.
+    // Restaura os tamanhos originais do texto.
     if (adaptation.operation === "text-scaling") {
       adaptation.elements.forEach((record) => {
         restoreFontSize(record);
       });
     }
 
-    // Remove only classes created by this adaptation.
+    // Remove somente as classes criadas por esta adaptação.
     if (
       adaptation.operation === "underline-affected-links"
     ) {
@@ -708,7 +779,7 @@
 
     const results = adaptationIds.map((id) => remove(id));
 
-    // Clean up the legacy stylesheet if it exists.
+    // Remove a folha de estilo da implementação antiga, se existir.
     const legacyStyle =
       document.getElementById(LEGACY_STYLE_ID);
 
@@ -735,10 +806,10 @@
     );
   }
 
-  // Backward-compatible reading mode.
-  // Uses the new independent operations internally.
+  // Modo de leitura retrocompatível.
+  // Utiliza internamente as novas operações independentes.
   function toggle() {
-    // Remove styles left by the previous implementation.
+    // Remove estilos deixados pela implementação anterior.
     if (document.getElementById(LEGACY_STYLE_ID)) {
       document.getElementById(LEGACY_STYLE_ID).remove();
       return false;
@@ -773,7 +844,7 @@
       (adaptation) => activeAdaptations.has(adaptation.id)
     );
 
-    // Disable the complete reading package.
+    // Desativa o pacote completo de leitura.
     if (isActive) {
       readingAdaptations
         .slice()
@@ -785,7 +856,7 @@
       return false;
     }
 
-    // Apply all adaptations as one operation.
+    // Aplica todas as adaptações como uma operação.
     const newlyApplied = [];
 
     try {
@@ -800,7 +871,7 @@
       return true;
 
     } catch (error) {
-      // Roll back adaptations applied during this attempt.
+      // Reverte as adaptações aplicadas nesta tentativa.
       newlyApplied.reverse().forEach((id) => {
         remove(id);
       });

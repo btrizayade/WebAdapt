@@ -214,7 +214,10 @@
 
       targets: [],
 
-      status: "ready"
+      status:
+        adaptation.approval === "preauthorized"
+          ? "ready"
+          : "awaiting-confirmation"
     };
   }
 

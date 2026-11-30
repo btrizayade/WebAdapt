@@ -106,7 +106,7 @@
           <input
             type="range"
             id="lineHeight"
-            min="1"
+            min="1.5"
             max="2.5"
             step="0.1"
             value="1.5"
@@ -224,58 +224,59 @@
       </p>
     </section>
   </main>
+
   <!-- Modal de confirmação de adaptações -->
-<dialog
-  id="approvalDialog"
-  class="approval-dialog"
-  aria-labelledby="approvalTitle"
-  aria-describedby="approvalDescription"
->
-  <div class="approval-dialog__content">
+  <dialog
+    id="approvalDialog"
+    class="approval-dialog"
+    aria-labelledby="approvalTitle"
+    aria-describedby="approvalDescription"
+  >
+    <div class="approval-dialog__content">
 
-    <div class="approval-dialog__header">
-      <span class="approval-dialog__eyebrow">
-        CONFIRMAÇÃO NECESSÁRIA
-      </span>
+      <div class="approval-dialog__header">
+        <span class="approval-dialog__eyebrow">
+          CONFIRMAÇÃO NECESSÁRIA
+        </span>
 
-      <h2 id="approvalTitle">
-        Autorizar adaptações?
-      </h2>
+        <h2 id="approvalTitle">
+          Autorizar adaptações?
+        </h2>
 
-      <p id="approvalDescription">
-        O plano contém alterações que precisam da sua autorização.
+        <p id="approvalDescription">
+          O plano contém alterações que precisam da sua autorização.
+        </p>
+      </div>
+
+      <ul
+        id="approvalAdaptations"
+        class="approval-dialog__list"
+      ></ul>
+
+      <p class="approval-dialog__note">
+        As alterações serão aplicadas somente nesta página e poderão
+        ser desfeitas posteriormente.
       </p>
+
+      <div class="approval-dialog__actions">
+        <button
+          id="cancelApprovalButton"
+          class="approval-dialog__cancel"
+          type="button"
+        >
+          Cancelar
+        </button>
+
+        <button
+          id="confirmApprovalButton"
+          class="approval-dialog__confirm"
+          type="button"
+        >
+          Autorizar adaptações
+        </button>
+      </div>
+
     </div>
-
-    <ul
-      id="approvalAdaptations"
-      class="approval-dialog__list"
-    ></ul>
-
-    <p class="approval-dialog__note">
-      As alterações serão aplicadas somente nesta página e poderão
-      ser desfeitas posteriormente.
-    </p>
-
-    <div class="approval-dialog__actions">
-      <button
-        id="cancelApprovalButton"
-        class="approval-dialog__cancel"
-        type="button"
-      >
-        Cancelar
-      </button>
-
-      <button
-        id="confirmApprovalButton"
-        class="approval-dialog__confirm"
-        type="button"
-      >
-        Autorizar adaptações
-      </button>
-    </div>
-
-  </div>
-</dialog>
+  </dialog>
 </body>
 </html>

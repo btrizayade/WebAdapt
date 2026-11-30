@@ -75,7 +75,7 @@
         normalized.visual.textScale = visual.textScale;
       }
 
-      if (isValidNumber(visual.lineHeight, 1, 2.5)) {
+      if (isValidNumber(visual.lineHeight, 1.5, 2.5)) {
         normalized.visual.lineHeight = visual.lineHeight;
       }
 

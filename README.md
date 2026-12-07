@@ -1,5 +1,3 @@
-
-
 # WebAdapt 🌐
 
 **Acessibilidade adaptativa para a web.**
@@ -10,6 +8,7 @@ A proposta é combinar auditoria automatizada, preferências individuais e um me
 Ao não tratar toda violação como algo que pode ser corrigido automaticamente, o WebAdapt classifica as intervenções e fornece possibilidade de autorização ou revisão do usuário quando o contexto da página exige uma decisão mais cuidadosa.
 
 > **Status:** projeto em desenvolvimento. As funcionalidades estão sendo implementadas e validadas progressivamente. A extensão é uma ferramenta de apoio e não substitui avaliações especializadas nem garante, por si só, conformidade com WCAG.
+
 
 ## Objetivos
 
